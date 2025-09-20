@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -88,10 +89,22 @@
       border-color:var(--accent);
       background:#0f172a;
     }
+
+    /* Header site link */
+    header .brandline{display:flex;justify-content:flex-end;align-items:center;margin-bottom:6px}
+    header .site-link{
+      text-decoration:none;color:var(--muted);
+      border:1px solid var(--line);padding:6px 10px;border-radius:999px;
+      font-size:.9rem; transition:color .15s,border-color .15s,background .15s;
+    }
+    header .site-link:hover{color:var(--ink); border-color:var(--accent); background:#0f172a;}
   </style>
 </head>
 <body>
   <header>
+    <div class="brandline">
+      <a class="site-link" href="https://jbatist.com" target="_blank" rel="noopener">jbatist.com</a>
+    </div>
     <h1>Portfolio Monte Carlo (CSV-First)</h1>
     <p>Build a basket of tickers, download/upload prices (daily, 5y, with dividends), then simulate. No accounts. Clear explanations.</p>
   </header>
@@ -110,7 +123,7 @@
       <div class="card c-portfolio">
         <h2>1) Portfolio</h2>
         <div class="row">
-          <input id="tickerInput" type="text" placeholder="Ticker (e.g., AAPL)" list="tickerList" />
+          <input id="tickerInput" type="text" placeholder="Ticker" list="tickerList" />
           <datalist id="tickerList"></datalist>
           <select id="tickerSelect"></select>
           <input id="weightInput" type="number" step="0.1" min="0" max="100" placeholder="Weight %" />
@@ -176,7 +189,7 @@
 
         <p class="hint" style="margin-top:10px">
           CSV schema: <code class="inline">date,close</code> (required) and optional <code class="inline">dividend</code>. 
-          One file per ticker; filename should start with the ticker (e.g., <code class="inline">AAPL_prices.csv</code>).
+          One file per ticker; filename should start with the ticker ( <code class="inline">AAPL_prices.csv</code>).
         </p>
         <hr />
         <h3 style="margin:0 0 6px">Loaded data</h3>
@@ -1036,16 +1049,11 @@ print(\"Done.\")
         // Move sliding windows up to current date d for each ticker
         for(let k=0;k<tickers.length;k++){
           const rows = series[k];
-          // Add all rows <= d that weren't considered before
-          // (We don't need to add; sumDiv holds trailing 1y dividends using full window logic below)
           // Ensure start index drops rows older than 1y
           while(idxMap[k] < rows.length && +rows[idxMap[k]].date <= +d - msYear){
             sumDiv[k] -= (rows[idxMap[k]].dividend||0);
             idxMap[k]++;
           }
-          // Now add the row exactly on d (exists by construction), and any rows between last step +deltadays?
-          // Safer: recompute sumDiv as sum of dividends in the [d-1y, d] window:
-          // But that would be O(n^2). We'll do incremental: we need to ensure we add today's dividend if any.
           const row = rows.find(r=> +r.date === +d);
           if(row){ sumDiv[k] += (row.dividend||0); }
         }
@@ -1111,3 +1119,4 @@ print(\"Done.\")
   </script>
 </body>
 </html>
+```
