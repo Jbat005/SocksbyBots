@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portfolio Monte Carlo • CSV-First Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:," />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+  <style>
+    :root{ --bg:#0d1117; --panel:#141a22; --ink:#e6edf3; --muted:#9fb0c3; --accent:#64ffda; --line:#1f2630; --danger:#ff8a8a; --ok:#89f7c2; }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#111826 0%,#0d1117 100%);color:var(--ink);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    header{max-width:1100px;margin:24px auto 8px;padding:0 16px}
+    h1{font-family:Montserrat,Inter,sans-serif;font-weight:700;letter-spacing:.2px;margin:0 0 2px}
+    header p{margin:0;color:var(--muted)}
+    .quickstart{max-width:1100px;margin:8px auto 0;padding:0 16px}
+    .qs{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+    .qs .step{grid-column:span 12;background:#0f1420;border:1px solid var(--line);border-radius:10px;padding:10px}
+    @media(min-width:900px){ .qs .step{grid-column:span 4} }
+    .qs b{color:var(--accent)}
+
+    .wrap{max-width:1100px;margin:18px auto;padding:0 16px 40px;display:grid;gap:16px}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .card h2{margin:0 0 10px;font-size:1.05rem}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    label{font-size:.9rem;color:var(--muted)}
+    input[type="text"],input[type="number"],select,textarea{background:#0f1420;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+    input[type="number"]{width:110px}
+    textarea{width:100%; min-height:220px; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,"Liberation Mono",Consolas,"Courier New",monospace}
+    button{background:var(--accent);color:#0b1320;border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+    button.ghost{background:transparent;color:#fff;border:1px solid var(--line)}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:#101724;border:1px solid var(--line);font-size:.85rem}
+    .muted{color:var(--muted)}
+    .danger{color:var(--danger)}
+    .ok{color:var(--ok)}
+    hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+    small.note{display:inline-block;margin-left:6px;color:var(--muted)}
+
+    .kpi{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:10px}
+    .kpi .box{background:#0f1420;border:1px solid var(--line);border-radius:12px;padding:12px}
+    .kpi .box .label{font-size:.8rem;color:var(--muted)}
+    .kpi .box .val{font-weight:700;font-size:1.1rem}
+
+    .hint{font-size:.85rem;color:var(--muted)}
+    footer{max-width:1100px;margin:24px auto 40px;padding:0 16px;color:#a0aaba;font-size:.85rem}
+
+    .c-portfolio{grid-column:span 12}
+    .c-offline{grid-column:span 12}
+    .c-data{grid-column:span 12}
+    .c-sim{grid-column:span 12}
+    .c-frontier{grid-column:span 12}
+    .c-divs{grid-column:span 12}
+    @media(min-width:980px){
+      .c-portfolio{grid-column:span 5}
+      .c-offline{grid-column:span 7}
+      .c-data{grid-column:span 12}
+      .c-sim{grid-column:span 12}
+      .c-frontier{grid-column:span 12}
+      .c-divs{grid-column:span 12}
+    }
+
+    .table{width:100%;border-collapse:collapse}
+    .table th,.table td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .toast{margin-top:8px;font-size:.9rem}
+
+    .canvas-wrap{background:#0f1420;border:1px solid var(--line);border-radius:12px;padding:10px;height:320px}
+    .canvas-wrap canvas{width:100% !important;height:100% !important;display:block}
+
+    details{background:#0f1420;border:1px solid var(--line);border-radius:10px;padding:10px}
+    details > summary{cursor:pointer;font-weight:600}
+    code.inline{background:#0f1420;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+
+    /* Drag & Drop */
+    .dropzone{
+      border:2px dashed var(--line);
+      border-radius:12px;
+      padding:16px;
+      text-align:center;
+      background:#0f1420;
+      transition:border-color .15s, background .15s;
+    }
+    .dropzone.dragover{
+      border-color:var(--accent);
+      background:#0f172a;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Portfolio Monte Carlo (CSV-First)</h1>
+    <p>Build a basket of tickers, download/upload prices (daily, 5y, with dividends), then simulate. No accounts. Clear explanations.</p>
+  </header>
+
+  <div class="quickstart">
+    <div class="qs">
+      <div class="step"><b>1)</b> Add tickers & weights in <b>Portfolio</b>.</div>
+      <div class="step"><b>2)</b> Click <b>Generate script</b> → open in Colab → run → download ZIP of CSVs.</div>
+      <div class="step"><b>3)</b> Drop or upload multiple CSVs in <b>Data</b> → Run <b>Monte Carlo</b> → Explore <b>Frontier</b> & <b>Dividends</b>.</div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="grid">
+      <!-- 1) PORTFOLIO BUILDER -->
+      <div class="card c-portfolio">
+        <h2>1) Portfolio</h2>
+        <div class="row">
+          <input id="tickerInput" type="text" placeholder="Ticker (e.g., AAPL)" list="tickerList" />
+          <datalist id="tickerList"></datalist>
+          <select id="tickerSelect"></select>
+          <input id="weightInput" type="number" step="0.1" min="0" max="100" placeholder="Weight %" />
+          <button id="btnAdd" class="ghost">Add</button>
+          <button id="btnAddFromSelect" class="ghost">Add from dropdown</button>
+          <button id="btnEqual" class="ghost">Equal weight</button>
+          <span class="pill"><input id="normalizeOnAdd" type="checkbox" checked /> Normalize to 100%</span>
+        </div>
+        <hr />
+        <table class="table" id="portfolioTable">
+          <thead><tr><th>Ticker</th><th>Weight %</th><th></th></tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><td><strong>Total</strong></td><td id="totalWeight">0.0%</td><td></td></tr></tfoot>
+        </table>
+        <div id="portMsg" class="toast muted"></div>
+
+        <details style="margin-top:8px">
+          <summary>How to build a simple, balanced portfolio</summary>
+          <div class="hint">
+            Add 2–6 tickers. Click <strong>Equal weight</strong> to split 100% evenly. You can tweak weights anytime.
+          </div>
+        </details>
+      </div>
+
+      <!-- 2) OFFLINE DOWNLOADER (Python) -->
+      <div class="card c-offline">
+        <h2>2) Need data? Generate a Python notebook snippet (Daily, 5 years + dividends)</h2>
+        <div class="row">
+          <button id="btnGenScript">Generate script</button>
+          <button id="btnCopy" class="ghost">Copy</button>
+          <button id="btnDownload" class="ghost">Download .py</button>
+          <button id="btnOpenColab" class="ghost">Open Colab</button>
+          <small class="note">One CSV per ticker with <code class="inline">date,close,dividend</code>.</small>
+        </div>
+        <textarea id="offlineCode" readonly placeholder="Your Python script will appear here…"></textarea>
+        <div class="hint">
+          <strong>How it works:</strong> The script downloads <em>5 years of daily</em> data and writes CSVs (including cash dividends) into a folder, then zips them for easy download.
+        </div>
+
+        <details style="margin-top:8px">
+          <summary>Quick tutorial: Google Colab</summary>
+          <div class="hint">
+            1) Click <strong>Open Colab</strong> → New Notebook → paste code → Run All.<br>
+            2) A zip appears in the left Files pane → right-click Download.<br>
+            3) Back here, drag the CSVs into the dropzone below (you can drop <em>many at once</em>) or click to select multiple.
+          </div>
+        </details>
+      </div>
+
+      <!-- 3) DATA (Transparent) -->
+      <div class="card c-data">
+        <h2>3) Data (upload or drag & drop CSVs)</h2>
+        <div class="row">
+          <label class="pill">Upload CSVs <input id="fileInput" type="file" accept=".csv" multiple /></label>
+          <button id="btnClearData" class="ghost">Clear data</button>
+        </div>
+
+        <!-- Drag & Drop zone -->
+        <div id="dropZone" class="dropzone" style="margin-top:10px">
+          <strong>Drop your CSV files here (multiple supported)</strong><br>
+          <span class="muted">Or click this area to select files — you can multi-select</span>
+        </div>
+
+        <p class="hint" style="margin-top:10px">
+          CSV schema: <code class="inline">date,close</code> (required) and optional <code class="inline">dividend</code>. 
+          One file per ticker; filename should start with the ticker (e.g., <code class="inline">AAPL_prices.csv</code>).
+        </p>
+        <hr />
+        <h3 style="margin:0 0 6px">Loaded data</h3>
+        <div class="chips" id="dataChips"></div>
+        <table class="table" id="dataTable" style="margin-top:10px; display:none">
+          <thead>
+            <tr>
+              <th>Ticker</th><th>Rows</th><th>Start</th><th>End</th><th>Inferred Frequency</th><th>Span (~yrs)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div id="dataMsg" class="toast muted"></div>
+
+        <details style="margin-top:8px">
+          <summary>What counts as “good” data?</summary>
+          <div class="hint">
+            More rows = better estimates. ~2–5 years of consistent daily data gives more stable covariance. The app aligns dates across tickers and uses overlapping periods only.
+          </div>
+        </details>
+      </div>
+
+      <!-- 4) MONTE CARLO -->
+      <div class="card c-sim">
+        <h2>4) Monte Carlo (simulate future portfolio paths)</h2>
+        <div class="row">
+          <label>Horizon (years) <input id="years" type="number" min="1" value="1" /></label>
+          <label>Paths <input id="paths" type="number" min="100" value="5000" /></label>
+          <label>Seed (optional) <input id="seed" type="number" placeholder="random" /></label>
+          <button id="btnRun">Run</button>
+        </div>
+        <div class="hint" style="margin-top:6px">
+          We infer observation frequency (daily/weekly/monthly) from your uploaded data and simulate correlated log-returns using historical mean/covariance.
+        </div>
+        <div class="kpi" style="margin-top:10px">
+          <div class="box"><div class="label">Expected Annual Return (median)</div><div class="val" id="kpiReturn">–</div></div>
+          <div class="box"><div class="label">Annual Volatility (median)</div><div class="val" id="kpiVol">–</div></div>
+          <div class="box"><div class="label">Sharpe (rf=0, median)</div><div class="val" id="kpiSharpe">–</div></div>
+          <div class="box"><div class="label">Max Drawdown (median)</div><div class="val" id="kpiMdd">–</div></div>
+        </div>
+        <hr />
+        <div class="grid" style="grid-template-columns:repeat(12,1fr);gap:16px">
+          <div class="canvas-wrap" style="grid-column:span 6">
+            <canvas id="hist" aria-label="Histogram of ending values" role="img"></canvas>
+          </div>
+          <div class="canvas-wrap" style="grid-column:span 6">
+            <canvas id="fan" aria-label="Fan chart of portfolio value percentiles" role="img"></canvas>
+          </div>
+        </div>
+        <div id="simMsg" class="toast muted"></div>
+
+        <details style="margin-top:8px">
+          <summary>What do these charts mean?</summary>
+          <div class="hint">
+            <strong>Histogram</strong>: each bar shows how many simulated paths ended at that final value. More mass to the right = higher chance to end richer.<br>
+            <strong>Percentile Fan</strong>: the bands show where your portfolio might be over time. The middle line (p50) is the median path; p05/p95 is a “likely” envelope. If p05 dips a lot, your worst-case drawdown risk is high.
+          </div>
+        </details>
+      </div>
+
+      <!-- 5) EFFICIENT FRONTIER -->
+      <div class="card c-frontier">
+        <h2>5) Efficient Frontier (risk vs return)</h2>
+        <div class="row">
+          <label>Number of random portfolios <input id="frontierCount" type="number" min="200" value="3000" /></label>
+          <label>Starting Balance <input id="frontierStart" type="number" min="0" value="10000" /></label>
+          <button id="btnRunFrontier">Run Frontier</button>
+          <button id="btnUseMaxSharpe" class="ghost">Save Max Sharpe as portfolio</button>
+          <button id="btnUseMinVol" class="ghost">Save Min Vol as portfolio</button>
+        </div>
+        <div class="hint" style="margin-top:6px">
+          We sample many weight combinations (sum to 100%) using your historical mean and covariance, annualize them, and plot volatility (x) vs expected return (y). We highlight:
+          <strong>Current</strong>, <strong>Min Vol</strong>, <strong>Max Sharpe</strong>, and show their weights.
+        </div>
+        <div class="canvas-wrap" style="margin-top:10px;">
+          <canvas id="frontier" aria-label="Efficient frontier scatter plot" role="img"></canvas>
+        </div>
+        <div id="frontierMsg" class="toast muted"></div>
+
+        <div id="frontierTables" style="margin-top:10px; display:none">
+          <h3 style="margin:6px 0 6px">Portfolios & Weights</h3>
+          <table class="table" id="optTable">
+            <thead><tr><th>Type</th><th>Exp. Return</th><th>Volatility</th><th>Sharpe</th><th>Weights</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <h3 style="margin:14px 0 6px">Annual Expected Return ($)</h3>
+        <div class="canvas-wrap">
+          <canvas id="frontierCompare" aria-label="Annual expected return in dollars comparison" role="img"></canvas>
+        </div>
+      </div>
+
+      <!-- 6) DIVIDENDS & TOTAL RETURN -->
+      <div class="card c-divs">
+        <h2>6) Dividends & Total Return</h2>
+
+        <div class="row">
+          <label>Choose ticker
+            <select id="divTicker"></select>
+          </label>
+          <button id="btnDivCharts">Update charts</button>
+        </div>
+        <div class="hint" style="margin-top:6px">
+          <strong>Rolling Dividend Yield:</strong> trailing 12-month cash dividends ÷ current price.<br>
+          <strong>Total-Return vs Price:</strong> shows the effect of reinvesting dividends (compares plain price index vs total-return index).
+        </div>
+        <div class="grid" style="grid-template-columns:repeat(12,1fr);gap:16px; margin-top:10px">
+          <div class="canvas-wrap" style="grid-column:span 6">
+            <canvas id="yieldChart" aria-label="Rolling 12m dividend yield" role="img"></canvas>
+          </div>
+          <div class="canvas-wrap" style="grid-column:span 6">
+            <canvas id="trChart" aria-label="Price index vs total-return index" role="img"></canvas>
+          </div>
+        </div>
+
+        <hr style="margin:16px 0" />
+
+        <h3 style="margin:0 0 8px">Dividend Income Projection (portfolio-level)</h3>
+        <div class="row">
+          <label>Starting Balance <input id="divStart" type="number" min="0" value="10000" /></label>
+          <label class="pill"><input id="divReinvest" type="checkbox" /> Reinvest dividends</label>
+          <button id="btnDivProj">Run projection</button>
+          <span id="divSnapshot" class="muted"></span>
+        </div>
+        <div class="hint" style="margin-top:6px">
+          We build a <em>blended portfolio dividend yield</em> over time from your tickers (weighted by your current weights).  
+          The chart shows annual dividend dollars through time, with and without reinvestment.
+        </div>
+        <div class="canvas-wrap" style="margin-top:10px;">
+          <canvas id="divProjChart" aria-label="Dividend income projection" role="img"></canvas>
+        </div>
+        <div id="divMsg" class="toast muted"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer>
+    Educational use only • Model: correlated log-returns from historical mean/covariance • Works offline with CSVs • Dividends-ready CSVs via the generator
+  </footer>
+
+  <script type="module">
+    // -----------------------------
+    // Utilities
+    // -----------------------------
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const fmtCurrency = (x)=> x.toLocaleString(undefined,{style:'currency',currency:'USD',maximumFractionDigits:0});
+    function fmtPct(x){return (x*100).toFixed(2)+"%"}
+    function fmtPctWhole(x){return x.toFixed(1)+"%"}
+
+    // PRNG + normals
+    function mulberry32(a){return function(){let t=(a+=0x6D2B79F5);t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
+    function seededNormal(rng){let spare=null;return ()=>{if(spare!==null){const v=spare;spare=null;return v}let u=0,v=0,s=0;do{u=rng()*2-1;v=rng()*2-1;s=u*u+v*v}while(!s||s>=1);const mul=Math.sqrt(-2*Math.log(s)/s);spare=v*mul;return u*mul}}
+
+    // Linear algebra helpers
+    function cholesky(A){const n=A.length;const L=Array.from({length:n},()=>Array(n).fill(0));for(let i=0;i<n;i++){for(let j=0;j<=i;j++){let s=0;for(let k=0;k<j;k++) s+=L[i][k]*L[j][k];if(i===j){const val=A[i][i]-s;L[i][j]=val>0?Math.sqrt(val):0}else{L[i][j]=(A[i][j]-s)/(L[j][j]||1e-12)}}}return L}
+    function matVec(L, z){const n=L.length;const out=new Array(n).fill(0);for(let i=0;i<n;i++){let s=0;for(let k=0;k<=i;k++) s+=L[i][k]*z[k];out[i]=s}return out}
+    function percentile(arr, p){if(!arr.length) return NaN;const a=[...arr].sort((x,y)=>x-y);const idx=(a.length-1)*p;const lo=Math.floor(idx), hi=Math.ceil(idx);if(lo===hi) return a[lo];return a[lo]+(a[hi]-a[lo])*(idx-lo)}
+    function maxDrawdown(values){let peak=values[0], mdd=0;for(const v of values){if(v>peak) peak=v;const dd=1 - v/peak;if(dd>mdd) mdd=dd}return mdd}
+
+    // -----------------------------
+    // State
+    // -----------------------------
+    const COMMON_TICKERS=["AAPL","MSFT","AMZN","GOOGL","META","NVDA","TSLA","SPY","QQQ","JPM","V","MA","JNJ","PG","XOM","CVX","UNH","HD","PEP","KO","BAC","ORCL","AVGO","CSCO","ADBE","NFLX","AMD","INTC","NKE","WMT"];
+    const state={ portfolio:[], prices:{}, lastFrontier:null };
+
+    // Populate datalist + select
+    const dl=$('#tickerList'); const sel=$('#tickerSelect');
+    COMMON_TICKERS.forEach(t=>{const o1=document.createElement('option'); o1.value=t; dl.appendChild(o1); const o2=document.createElement('option'); o2.value=t; o2.textContent=t; sel.appendChild(o2);});
+
+    // -----------------------------
+    // Portfolio UI
+    // -----------------------------
+    function renderPortfolio(){
+      const tb=$('#portfolioTable tbody'); tb.innerHTML='';
+      for(const row of state.portfolio){
+        const tr=document.createElement('tr');
+        const hasData = !!state.prices[row.ticker];
+        tr.innerHTML=`<td>${row.ticker} ${hasData?'<span class="pill" style="margin-left:6px">data</span>':'<span class="pill" style="margin-left:6px;opacity:.7">no data</span>'}</td>
+          <td><input type="number" step="0.1" min="0" max="100" value="${row.w.toFixed(1)}" data-tkr="${row.ticker}"></td>
+          <td><button data-del="${row.ticker}" class="ghost">Remove</button></td>`;
+        tb.appendChild(tr);
+      }
+      const total=state.portfolio.reduce((s,r)=>s+r.w,0);
+      $('#totalWeight').textContent=fmtPctWhole(total);
+      $('#portMsg').textContent = Math.abs(total-100)<1e-6? 'Weights sum to 100%.' : 'Weights will be normalized on run.'
+    }
+    function addTicker(t,w){
+      const tkr=(t||$('#tickerInput').value).trim().toUpperCase();
+      let wt = w!=null? w : parseFloat($('#weightInput').value);
+      if(!tkr) return; if(!isFinite(wt)) wt=0;
+      if(state.portfolio.some(r=>r.ticker===tkr)) {$('#portMsg').textContent='Already added.';return}
+      state.portfolio.push({ticker:tkr,w:wt});
+      if($('#normalizeOnAdd').checked) normalizeWeights();
+      $('#tickerInput').value=''; $('#weightInput').value='';
+      renderPortfolio(); renderDataSummary(); refreshDivTicker();
+    }
+    function normalizeWeights(){
+      const n=state.portfolio.length; if(n===0) return;
+      const sum=state.portfolio.reduce((s,r)=>s+r.w,0);
+      if(sum===0){const eq=100/n; for(const r of state.portfolio) r.w=eq;}
+      else{for(const r of state.portfolio) r.w = r.w/sum*100}
+    }
+    function equalWeights(){ const n=state.portfolio.length; if(!n) return; const eq=100/n; for(const r of state.portfolio) r.w=eq; renderPortfolio(); }
+
+    $('#btnAdd').onclick=()=>addTicker();
+    $('#btnAddFromSelect').onclick=()=> addTicker($('#tickerSelect').value, parseFloat($('#weightInput').value)||0);
+    $('#btnEqual').onclick=equalWeights;
+    $('#portfolioTable').addEventListener('input', (e)=>{
+      const t=e.target; if(!(t instanceof HTMLInputElement)) return;
+      const ticker=t.dataset.tkr; const row=state.portfolio.find(r=>r.ticker===ticker); if(!row) return;
+      row.w=Math.max(0, Math.min(100, parseFloat(t.value)||0)); renderPortfolio();
+    })
+    $('#portfolioTable').addEventListener('click', (e)=>{
+      const t=e.target; if(!(t instanceof HTMLElement)) return;
+      const del=t.getAttribute('data-del'); if(del){ state.portfolio = state.portfolio.filter(r=>r.ticker!==del); renderPortfolio(); renderDataSummary(); refreshDivTicker(); }
+    })
+
+    // -----------------------------
+    // CSV Loading & Transparency (with drag & drop)
+    // -----------------------------
+    function parseCSV(csvText){
+      if(!csvText || !csvText.trim()) throw new Error('CSV empty');
+      const lines = csvText.trim().split(/\r?\n/);
+      if(lines.length < 2) throw new Error('CSV has no data rows');
+      const header = lines[0].split(',').map(h=> h.trim().toLowerCase());
+      const findIdx = (cands)=>{ for(const c of cands){ const i = header.indexOf(c); if(i!==-1) return i; } return -1; };
+      const iDate  = findIdx(['timestamp','date','time']);
+      const iClose = findIdx(['adjusted_close','adj close','adj_close','close']);
+      const iDiv   = findIdx(['dividend','dividends']);
+      if(iDate === -1 || iClose === -1){
+        throw new Error('Missing required columns: date, (adj close|close)');
+      }
+      const rows = [];
+      for(let i=1;i<lines.length;i++){
+        const cols = lines[i].split(',');
+        if(cols.length <= Math.max(iDate, iClose)) continue;
+        const d = new Date(cols[iDate]);
+        const c = parseFloat(cols[iClose]);
+        const dv = iDiv>=0 ? parseFloat(cols[iDiv]||'0') : 0;
+        if(!isNaN(+d) && isFinite(c)) rows.push({date:d, close:c, dividend:isFinite(dv)?dv:0});
+      }
+      rows.sort((a,b)=> a.date - b.date);
+      return rows;
+    }
+    function addPrices(ticker, rows){ state.prices[ticker]=rows; renderDataSummary(); renderPortfolio(); refreshDivTicker(); }
+
+    async function handleFiles(files){
+      const list=[...files]; let ok=0,bad=0;
+      for(const f of list){
+        const name=f.name.replace(/\.csv$/i,'');
+        const guess=(name.match(/[A-Z]{1,8}/)?.[0]||'').toUpperCase();
+        try{
+          const text=await f.text();
+          const rows=parseCSV(text);
+          const t= guess || prompt('Ticker for '+f.name+'?')?.toUpperCase();
+          if(!t) throw new Error('Ticker needed');
+          addPrices(t, rows); ok++;
+          if(!state.portfolio.some(r=>r.ticker===t)) state.portfolio.push({ticker:t,w:0});
+        }catch(err){ console.error(err); bad++; }
+      }
+      if($('#normalizeOnAdd').checked) normalizeWeights();
+      renderPortfolio();
+      $('#dataMsg').textContent=`Loaded ${ok} file(s)${bad?`, ${bad} failed`:''}.`;
+    }
+
+    // File input (multi)
+    $('#fileInput').setAttribute('multiple', 'multiple');
+    $('#fileInput').addEventListener('change', async (e)=>{
+      if(e.target.files && e.target.files.length){ await handleFiles(e.target.files); }
+      e.target.value='';
+    });
+
+    // Drag & Drop (multi)
+    const dropZone = $('#dropZone');
+    dropZone.addEventListener('click', ()=> $('#fileInput').click());
+    ;['dragenter','dragover'].forEach(evt=>{
+      dropZone.addEventListener(evt, e=>{ e.preventDefault(); e.stopPropagation(); dropZone.classList.add('dragover'); });
+    });
+    ;['dragleave','dragend','drop'].forEach(evt=>{
+      dropZone.addEventListener(evt, e=>{ e.preventDefault(); e.stopPropagation(); dropZone.classList.remove('dragover'); });
+    });
+    dropZone.addEventListener('drop', async (e)=>{
+      const files = e.dataTransfer?.files;
+      if(files && files.length){ await handleFiles(files); }
+    });
+
+    $('#btnClearData').onclick = ()=>{ state.prices={}; renderDataSummary(); $('#divMsg').textContent=''; refreshDivTicker(); $('#dataMsg').textContent='Cleared.' }
+
+    function inferFrequency(rows){
+      if(!rows || rows.length<2) return {freq:'?', obsPerYear:252};
+      const deltas=[]; for(let i=1;i<rows.length;i++){ deltas.push((+rows[i].date - +rows[i-1].date)/(24*3600*1000));}
+      deltas.sort((a,b)=>a-b);
+      const med = deltas[Math.floor(deltas.length/2)] || 1;
+      if(med <= 2) return {freq:'Daily',  obsPerYear:252};
+      if(med <= 10) return {freq:'Weekly', obsPerYear:52};
+      return {freq:'Monthly', obsPerYear:12};
+    }
+    function renderDataSummary(){
+      const chips=$('#dataChips'); chips.innerHTML='';
+      const table=$('#dataTable'); const tb=table.querySelector('tbody'); tb.innerHTML='';
+      const tickers=Object.keys(state.prices);
+      if(!tickers.length){
+        const el=document.createElement('div'); el.className='muted'; el.textContent='No price data loaded.'; chips.appendChild(el);
+        table.style.display='none';
+        return;
+      }
+      for(const t of tickers){
+        const rows = state.prices[t]||[];
+        const el=document.createElement('div'); el.className='pill'; el.textContent = `${t} • ${rows.length} rows`; chips.appendChild(el);
+        const start = rows[0]?.date ? rows[0].date.toISOString().slice(0,10) : '–';
+        const end   = rows[rows.length-1]?.date ? rows[rows.length-1].date.toISOString().slice(0,10) : '–';
+        const inf   = inferFrequency(rows);
+        const years = rows.length / (inf.obsPerYear||252);
+        const tr=document.createElement('tr');
+        tr.innerHTML = `<td>${t}</td><td>${rows.length}</td><td>${start}</td><td>${end}</td><td>${inf.freq}</td><td>${years.toFixed(2)}</td>`;
+        tb.appendChild(tr);
+      }
+      table.style.display='';
+    }
+
+    // -----------------------------
+    // Returns/statistics
+    // -----------------------------
+    function toLogReturns(rows){ const out=[]; for(let i=1;i<rows.length;i++){ const r = Math.log(rows[i].close/rows[i-1].close); if(isFinite(r)) out.push(r); } return out; }
+
+    function alignReturns(tickers){
+      const dateMaps = tickers.map(t=> new Map((state.prices[t]||[]).map(d=> [+d.date, d.close])));
+      const baseDates = (state.prices[tickers[0]]||[]).map(d=> +d.date);
+      const commonDates = dateMaps.reduce((acc,map)=> acc.filter(ts=> map.has(ts)), baseDates);
+      commonDates.sort((a,b)=>a-b);
+      const series = tickers.map((t,idx)=>{
+        const closes = commonDates.map(ts=> dateMaps[idx].get(ts)).filter(x=> x!=null);
+        const rows = closes.map((c,i)=> ({close:c, date:new Date(commonDates[i])}));
+        return toLogReturns(rows);
+      });
+      const m=Math.min(...series.map(s=>s.length));
+      return series.map(s=> s.slice(-m));
+    }
+    function mean(arr){return arr.reduce((s,x)=>s+x,0)/arr.length}
+    function covMatrix(series){ const n=series.length, T=series[0].length; const mu=series.map(s=>mean(s)); const C=[...Array(n)].map(()=>Array(n).fill(0)); for(let i=0;i<n;i++){ for(let j=i;j<n;j++){ let s=0; for(let t=0;t<T;t++) s += (series[i][t]-mu[i])*(series[j][t]-mu[j]); C[i][j]=C[j][i]= s/(T-1); } } return {mu, C}; }
+    function inferObsPerYearFromTicker(t){
+      const rows = state.prices[t]||[]; 
+      const inf = inferFrequency(rows);
+      return inf.obsPerYear||252;
+    }
+
+    // -----------------------------
+    // Charts
+    // -----------------------------
+    let histChart, fanChart, frontierChart, compareChart, yieldChart, trChart, divProjChart;
+
+    function renderHist(labels, data){
+      if(histChart) histChart.destroy();
+      histChart=new Chart($('#hist'),{
+        type:'bar',
+        data:{labels, datasets:[{label:'Ending Value (× starting value)', data}]},
+        options:{
+          maintainAspectRatio:false,
+          plugins:{legend:{display:true, position:'bottom'}, tooltip:{callbacks:{label:ctx=>`Count: ${ctx.formattedValue}`}}},
+          scales:{x:{title:{display:true,text:'Ending value bucket'}}, y:{title:{display:true,text:'Number of paths'}}}
+        }
+      });
+    }
+    function renderFan(tLabels, fanSeries){
+      if(fanChart) fanChart.destroy();
+      fanChart=new Chart($('#fan'),{
+        type:'line',
+        data:{labels:tLabels, datasets:[
+          {label:'p95', data:fanSeries[4], borderWidth:1, fill:false, tension:.2},
+          {label:'p75', data:fanSeries[3], borderWidth:1, fill:false, tension:.2},
+          {label:'p50 (median)', data:fanSeries[2], borderWidth:2, fill:false, tension:.2},
+          {label:'p25', data:fanSeries[1], borderWidth:1, fill:false, tension:.2},
+          {label:'p05', data:fanSeries[0], borderWidth:1, fill:false, tension:.2},
+        ]},
+        options:{
+          maintainAspectRatio:false,
+          plugins:{legend:{position:'bottom'}},
+          scales:{x:{title:{display:true,text:'Simulation steps (inferred from data frequency)'}, ticks:{maxRotation:0,minRotation:0}},
+                  y:{title:{display:true,text:'Portfolio value (× start)'}}}
+        }
+      });
+    }
+
+    function renderCompareBars(cur, ms, mv){
+      if(compareChart) compareChart.destroy();
+      const labels=['Current','Max Sharpe','Min Vol'];
+      compareChart = new Chart($('#frontierCompare'),{
+        type:'bar',
+        data:{labels, datasets:[{label:'Annual Expected Return ($)', data:[cur,ms,mv]}]},
+        options:{
+          maintainAspectRatio:false,
+          plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:ctx=> fmtCurrency(ctx.raw)}}},
+          scales:{y:{title:{display:true,text:'Expected $ per year'}, ticks:{callback:v=>fmtCurrency(v)}}}
+        }
+      });
+    }
+
+    // Dividends visuals – per ticker
+    function renderYieldChart(labels, data){
+      if(yieldChart) yieldChart.destroy();
+      yieldChart = new Chart($('#yieldChart'),{
+        type:'line',
+        data:{labels, datasets:[{label:'Rolling 12-month Dividend Yield', data}]},
+        options:{
+          maintainAspectRatio:false,
+          plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:ctx=> (ctx.raw*100).toFixed(2)+'%'}}},
+          scales:{x:{title:{display:true,text:'Date'}}, y:{title:{display:true,text:'Yield (%)'}, ticks:{callback:v=>(v*100).toFixed(0)+'%'}}}
+        }
+      });
+    }
+    function renderTRChart(labels, priceIdx, trIdx){
+      if(trChart) trChart.destroy();
+      trChart = new Chart($('#trChart'),{
+        type:'line',
+        data:{labels, datasets:[
+          {label:'Price Index (start=1.0)', data:priceIdx, borderWidth:2, tension:.15},
+          {label:'Total-Return Index (start=1.0)', data:trIdx, borderWidth:2, tension:.15}
+        ]},
+        options:{
+          maintainAspectRatio:false,
+          plugins:{legend:{position:'bottom'}},
+          scales:{x:{title:{display:true,text:'Date'}}, y:{title:{display:true,text:'Index (× start)'}}}
+        }
+      });
+    }
+
+    // Dividend Income Projection chart
+    function renderDivProjChart(labels, noReinv, reinv){
+      if(divProjChart) divProjChart.destroy();
+      const ds = [{label:'No Reinvest', data:noReinv, borderWidth:2, tension:.15}];
+      if(reinv && reinv.length) ds.push({label:'Reinvest Dividends', data:reinv, borderWidth:2, tension:.15});
+      divProjChart = new Chart($('#divProjChart'),{
+        type:'line',
+        data:{labels, datasets: ds},
+        options:{
+          maintainAspectRatio:false,
+          plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:ctx=> fmtCurrency(ctx.raw)}}},
+          scales:{x:{title:{display:true,text:'Date'}}, y:{title:{display:true,text:'Annual dividend income ($/yr)'}, ticks:{callback:v=>fmtCurrency(v)}}}
+        }
+      });
+    }
+
+    // -----------------------------
+    // Monte Carlo Simulation
+    // -----------------------------
+    function simulatePortfolio({tickers, weights, years=1, paths=5000, seed}){
+      const returns = alignReturns(tickers);
+      if(returns.length===0 || returns[0].length<5) throw new Error('Not enough overlapping data across tickers. Load more rows.');
+      const {mu, C} = covMatrix(returns);
+
+      const obsPerYear = inferObsPerYearFromTicker(tickers[0]);
+      const dt = 1/obsPerYear;
+
+      const L = cholesky(C.map(row=> row.map(x=> x*dt)));
+      const n=tickers.length, steps=Math.round(years*obsPerYear);
+      const W = weights.map(w=>w/100);
+      const rng = seed!=null? mulberry32(seed>>>0) : mulberry32(Math.floor(Math.random()*1e9));
+      const zGen = seededNormal(rng);
+      const drift = mu.map(m=> m*dt);
+
+      const pathsVals = Array.from({length:paths}, ()=> new Array(steps+1).fill(0));
+      for(let p=0;p<paths;p++){
+        let pv=1.0; pathsVals[p][0]=pv;
+        for(let t=1;t<=steps;t++){
+          const z = Array.from({length:n}, ()=> zGen());
+          const eps = matVec(L, z);
+          let r_step=0; for(let i=0;i<n;i++) r_step += W[i]*(drift[i] + eps[i]);
+          pv *= Math.exp(r_step); pathsVals[p][t]=pv;
+        }
+      }
+      return {pathsVals, obsPerYear, years};
+    }
+
+    function renderSimOutputs(result){
+      const {pathsVals, obsPerYear, years} = result;
+      const T=pathsVals[0].length-1;
+      const endings=pathsVals.map(p=> p[T]);
+      const rets = endings.map(v=> Math.pow(v, 1/years)-1);
+      const vols = pathsVals.map(p=>{
+        const retsStep=[]; for(let t=1;t<p.length;t++) retsStep.push(Math.log(p[t]/p[t-1]));
+        const m=retsStep.reduce((a,x)=>a+x,0)/retsStep.length; 
+        const s=Math.sqrt(retsStep.reduce((a,x)=>a+(x-m)*(x-m),0)/(retsStep.length-1));
+        return s*Math.sqrt(obsPerYear);
+      });
+      const mdd = pathsVals.map(p=> maxDrawdown(p));
+
+      const medRet = percentile(rets, 0.5); 
+      const medVol = percentile(vols, 0.5); 
+      const medMdd = percentile(mdd, 0.5);
+      $('#kpiReturn').textContent = isFinite(medRet)? fmtPct(medRet) : '–';
+      $('#kpiVol').textContent = isFinite(medVol)? fmtPct(medVol) : '–';
+      $('#kpiSharpe').textContent = (isFinite(medRet)&&isFinite(medVol)&&medVol>0)? (medRet/medVol).toFixed(2) : '–';
+      $('#kpiMdd').textContent = isFinite(medMdd)? fmtPct(medMdd) : '–';
+
+      // Histogram
+      const bins=30; const min=Math.min(...endings), max=Math.max(...endings); 
+      const edges=Array.from({length:bins+1},(_,i)=> min + (max-min)*i/bins); 
+      const counts=new Array(bins).fill(0);
+      for(const v of endings){ const idx=Math.min(bins-1, Math.max(0, Math.floor((v-min)/(max-min+1e-12)*bins))); counts[idx]++; }
+      const labels=edges.slice(0,-1).map(x=> x.toFixed(2));
+      renderHist(labels, counts);
+
+      // Fan chart
+      const qs=[0.05,0.25,0.5,0.75,0.95]; 
+      const fan=qs.map(q=> Array.from({length:T+1},(_,t)=> percentile(pathsVals.map(p=>p[t]), q)) );
+      const tLabels=Array.from({length:T+1},(_,t)=> t.toString());
+      renderFan(tLabels, fan);
+
+      $('#simMsg').innerHTML = `Simulated <span class="ok">${pathsVals.length.toLocaleString()} paths</span> · steps ≈ <span class="ok">${Math.round(years*obsPerYear).toLocaleString()}</span> (inferred from data frequency)`
+    }
+
+    $('#btnRun').onclick = ()=>{
+      $('#simMsg').textContent='';
+      if(state.portfolio.length===0){$('#simMsg').textContent='Add at least one ticker.';return}
+      const tickers = state.portfolio.map(r=>r.ticker).filter(t=> state.prices[t]); 
+      if(!tickers.length){$('#simMsg').textContent='Upload price CSVs in Step 3.';return}
+      let rows = state.portfolio.filter(r=> tickers.includes(r.ticker)); 
+      const sumW = rows.reduce((s,r)=>s+r.w,0)||1; 
+      rows.forEach(r=> r.w = r.w/sumW*100);
+      try{
+        const result = simulatePortfolio({ 
+          tickers, 
+          weights: rows.map(r=>r.w), 
+          years: Math.max(1, +$('#years').value||1), 
+          paths: Math.max(100, +$('#paths').value||5000), 
+          seed: $('#seed').value? +$('#seed').value : undefined 
+        });
+        renderSimOutputs(result);
+      }catch(err){ console.error(err); $('#simMsg').innerHTML = `<span class="danger">${err.message||err}</span>`; }
+    }
+
+    // -----------------------------
+    // Efficient Frontier (+ current & save buttons)
+    // -----------------------------
+    function sampleWeights(n){
+      const xs = Array.from({length:n}, ()=> -Math.log(1-Math.random()));
+      const s = xs.reduce((a,b)=>a+b,0);
+      return xs.map(x=> x/s);
+    }
+    function annualize(mu, C, obsPerYear){
+      const muA = mu.map(m=> m*obsPerYear);
+      const CA = C.map(row=> row.map(x=> x*obsPerYear));
+      return {muA, CA};
+    }
+    function portfolioStats(w, muA, CA){
+      const er = w.reduce((s,wi,i)=> s + wi*muA[i], 0);
+      let varp=0;
+      for(let i=0;i<w.length;i++){
+        for(let j=0;j<w.length;j++){
+          varp += w[i]*w[j]*CA[i][j];
+        }
+      }
+      const vol = Math.sqrt(Math.max(0,varp));
+      const sharpe = vol>0 ? er/vol : -Infinity;
+      return {er, vol, sharpe};
+    }
+
+    function getActiveTickersAndWeights(){
+      // Filter to tickers with data and normalize weights over them
+      const tks = state.portfolio.map(p=>p.ticker).filter(t=> state.prices[t]);
+      const rows = state.portfolio.filter(r=> tks.includes(r.ticker));
+      const sumW = rows.reduce((s,r)=>s+r.w,0)||1;
+      const w = tks.map(t=> (rows.find(r=>r.ticker===t)?.w||0)/sumW);
+      return {tickers:tks, w};
+    }
+
+    function runFrontier(){
+      const {tickers, w: wCur} = getActiveTickersAndWeights();
+      if(tickers.length<2){ $('#frontierMsg').innerHTML = `<span class="danger">Need at least 2 tickers with data.</span>`; return null;}
+      const returns = alignReturns(tickers);
+      if(returns[0].length < 5){ $('#frontierMsg').innerHTML = `<span class="danger">Not enough overlapping rows across tickers.</span>`; return null;}
+      const {mu, C} = covMatrix(returns);
+      const obsPerYear = inferObsPerYearFromTicker(tickers[0]);
+      const {muA, CA} = annualize(mu, C, obsPerYear);
+
+      // Current portfolio stats
+      const curStats = portfolioStats(wCur, muA, CA);
+
+      const N = Math.max(200, +$('#frontierCount').value||3000);
+      const pts = [];
+      let bestSharpe = {er:-Infinity, vol:Infinity, sharpe:-Infinity, w:null};
+      let minVol     = {er:Infinity,   vol:Infinity, sharpe:-Infinity, w:null};
+      for(let k=0;k<N;k++){
+        const w = sampleWeights(tickers.length);
+        const st = portfolioStats(w, muA, CA);
+        pts.push(st);
+        if(st.sharpe > bestSharpe.sharpe) bestSharpe = {...st, w:[...w]};
+        if(st.vol < minVol.vol) minVol = {...st, w:[...w]};
+      }
+      return {tickers, pts, bestSharpe, minVol, curStats, wCur, muA, CA};
+    }
+
+    function renderFrontier(res){
+      if(frontierChart) frontierChart.destroy();
+      const xs = res.pts.map(p=> p.vol);
+      const ys = res.pts.map(p=> p.er);
+      // Add highlighted points for current, max sharpe, min vol
+      frontierChart = new Chart($('#frontier'),{
+        type:'scatter',
+        data:{ datasets:[
+          {label:'Random Portfolios', data: xs.map((x,i)=>({x, y:ys[i]})), pointRadius:2},
+          {label:'Current', data:[{x:res.curStats.vol, y:res.curStats.er}], pointRadius:6},
+          {label:'Max Sharpe', data:[{x:res.bestSharpe.vol, y:res.bestSharpe.er}], pointRadius:6},
+          {label:'Min Vol', data:[{x:res.minVol.vol, y:res.minVol.er}], pointRadius:6},
+        ]},
+        options:{
+          maintainAspectRatio:false,
+          plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:ctx=>`(${(ctx.raw.x*100).toFixed(2)}% vol, ${(ctx.raw.y*100).toFixed(2)}% ret)`}}},
+          scales:{x:{title:{display:true,text:'Annualized Volatility'}, ticks:{callback:v=> (v*100).toFixed(0)+'%'}},
+                  y:{title:{display:true,text:'Annualized Expected Return'}, ticks:{callback:v=> (v*100).toFixed(0)+'%'}}}
+        }
+      });
+
+      const fmtW = (w, tks)=> tks.map((t,i)=> `${t}: ${(w[i]*100).toFixed(1)}%`).join(' • ');
+      const tb = $('#optTable tbody'); tb.innerHTML='';
+      const rowCur = document.createElement('tr');
+      rowCur.innerHTML = `<td>Current</td><td>${fmtPct(res.curStats.er)}</td><td>${fmtPct(res.curStats.vol)}</td><td>${res.curStats.sharpe.toFixed(2)}</td><td>${fmtW(res.wCur, res.tickers)}</td>`;
+      const row1 = document.createElement('tr');
+      row1.innerHTML = `<td>Max Sharpe</td><td>${fmtPct(res.bestSharpe.er)}</td><td>${fmtPct(res.bestSharpe.vol)}</td><td>${res.bestSharpe.sharpe.toFixed(2)}</td><td>${fmtW(res.bestSharpe.w, res.tickers)}</td>`;
+      const row2 = document.createElement('tr');
+      row2.innerHTML = `<td>Min Vol</td><td>${fmtPct(res.minVol.er)}</td><td>${fmtPct(res.minVol.vol)}</td><td>${res.minVol.sharpe.toFixed(2)}</td><td>${fmtW(res.minVol.w, res.tickers)}</td>`;
+      tb.appendChild(rowCur); tb.appendChild(row1); tb.appendChild(row2);
+      $('#frontierTables').style.display = '';
+      $('#frontierMsg').innerHTML = `Generated <span class="ok">${res.pts.length.toLocaleString()}</span> portfolios from your data.`;
+
+      // Annual $ comparison
+      const startBal = Math.max(0, +$('#frontierStart').value||10000);
+      const cur$ = res.curStats.er * startBal;
+      const ms$  = res.bestSharpe.er * startBal;
+      const mv$  = res.minVol.er * startBal;
+      renderCompareBars(cur$, ms$, mv$);
+
+      // Keep last frontier in state for Save buttons
+      state.lastFrontier = res;
+    }
+
+    $('#btnRunFrontier').onclick = ()=>{
+      $('#frontierMsg').textContent=''; $('#frontierTables').style.display='none';
+      const res = runFrontier(); if(!res) return;
+      renderFrontier(res);
+    }
+
+    function applyOptimal(type){
+      const res = state.lastFrontier;
+      if(!res){ $('#frontierMsg').innerHTML = `<span class="danger">Run the frontier first.</span>`; return; }
+      const {tickers} = res;
+      const w = (type==='max') ? res.bestSharpe.w : res.minVol.w;
+      state.portfolio = tickers.map((t,i)=> ({ticker:t, w: w[i]*100}));
+      renderPortfolio();
+      $('#frontierMsg').innerHTML = `Saved <span class="ok">${type==='max'?'Max Sharpe':'Min Vol'}</span> portfolio as your active selection.`;
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+    $('#btnUseMaxSharpe').onclick = ()=> applyOptimal('max');
+    $('#btnUseMinVol').onclick   = ()=> applyOptimal('min');
+
+    // -----------------------------
+    // Offline Downloader (Python) — Daily, 5 years, WITH dividends
+    // -----------------------------
+    function generateOfflineScript(tickers){
+      const interval = '1d';       // daily
+      const folder   = 'prices_daily';
+
+      return `# %%
+# Offline price downloader for your portfolio
+# Frequency: Daily (1d), Period: 5y
+# OUTPUT: One CSV per ticker with columns: date,close,dividend
+# HOW TO USE (Google Colab is easiest):
+#  1) Open https://colab.research.google.com/
+#  2) New Notebook ➜ paste this whole cell
+#  3) Runtime ➜ Run all
+#  4) Download the ZIP created at the end, then upload CSVs into Step 3 of the web app
+
+import pandas as pd
+import yfinance as yf
+from pathlib import Path
+import zipfile
+import shutil
+
+TICKERS = ${JSON.stringify(tickers)}
+INTERVAL = ${JSON.stringify(interval)}   # '1d'
+PERIOD = '5y'                            # exactly 5 years daily
+OUTDIR = Path(${JSON.stringify(folder)})
+ZIP_AT_END = True                        # make a single zip for easy download
+
+# Optional: start fresh
+if OUTDIR.exists():
+    try:
+        shutil.rmtree(OUTDIR)
+    except Exception as e:
+        print("Warning: could not clean existing folder:", e)
+
+OUTDIR.mkdir(parents=True, exist_ok=True)
+
+print(f"Saving CSVs to: {OUTDIR.resolve()}")
+
+for t in TICKERS:
+    print(f"Downloading {t} ({INTERVAL}, {PERIOD}) with dividends...")
+    try:
+        hist = yf.Ticker(t).history(period=PERIOD, interval=INTERVAL, auto_adjust=False, actions=True)
+        if hist.empty:
+            print(f"  -> No data for {t}")
+            continue
+
+        if 'Adj Close' in hist.columns:
+            close = hist['Adj Close'].rename('close')
+        else:
+            close = hist['Close'].rename('close')
+
+        dividend = hist['Dividends'] if 'Dividends' in hist.columns else pd.Series([0.0]*len(hist), index=hist.index, name='Dividends')
+        dividend = dividend.fillna(0.0).rename('dividend')
+
+        out = pd.concat([close, dividend], axis=1).reset_index().rename(columns={'Date':'date'})
+        out = out[['date','close','dividend']]
+
+        out_path = OUTDIR / f"{t}_prices.csv"
+        out.to_csv(out_path, index=False)
+
+        start = str(out['date'].iloc[0])[:10]
+        end   = str(out['date'].iloc[-1])[:10]
+        print(f"  -> Wrote {out_path.name} ({len(out)} rows, {start} → {end})")
+    except Exception as e:
+        print(f"  !! Failed for {t}: {e}")
+
+if ZIP_AT_END:
+    zip_name = OUTDIR.with_suffix('.zip')
+    try:
+        with zipfile.ZipFile(zip_name, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+            for p in OUTDIR.glob(\"*.csv\"):
+                z.write(p, arcname=p.name)
+        print(f\"Zipped to: {zip_name.resolve()}\")
+    except Exception as e:
+        print(\"Could not create zip:\", e)
+
+print(\"Done.\")
+`;
+    }
+
+    function getActiveTickers(){
+      const fromPortfolio = state.portfolio.map(p=>p.ticker);
+      if(fromPortfolio.length) return fromPortfolio;
+      return Object.keys(state.prices);
+    }
+    $('#btnGenScript').onclick = ()=>{
+      const tickers = getActiveTickers();
+      if(!tickers.length){ $('#offlineCode').value = '# Add tickers to your portfolio first!'; return; }
+      $('#offlineCode').value = generateOfflineScript(tickers);
+    }
+    $('#btnCopy').onclick = ()=>{
+      const txt=$('#offlineCode').value;
+      if(!txt) return; navigator.clipboard.writeText(txt).then(()=>{ $('#offlineCode').focus(); });
+    }
+    $('#btnDownload').onclick = ()=>{
+      const code=$('#offlineCode').value || generateOfflineScript(getActiveTickers());
+      const blob=new Blob([code], {type:'text/x-python'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='download_prices.py'; a.click(); URL.revokeObjectURL(a.href);
+    }
+    $('#btnOpenColab').onclick = ()=>{
+      window.open('https://colab.research.google.com/', '_blank','noopener');
+    }
+
+    // -----------------------------
+    // Dividends & Total Return helpers
+    // -----------------------------
+    function refreshDivTicker(){
+      const sel = $('#divTicker');
+      const current = sel.value;
+      const tickers = Object.keys(state.prices);
+      sel.innerHTML = '';
+      for(const t of tickers){
+        const opt=document.createElement('option'); opt.value=t; opt.textContent=t; sel.appendChild(opt);
+      }
+      if(tickers.includes(current)) sel.value=current;
+    }
+
+    function computeRolling12mYield(rows){
+      // Trailing 365-day sum of dividends / price (on that date)
+      const msDay = 24*3600*1000;
+      const outDates=[], outVals=[];
+      let iStart = 0;
+      let sumDiv = 0;
+      for(let i=0;i<rows.length;i++){
+        const t = +rows[i].date;
+        sumDiv += (rows[i].dividend||0);
+        while(iStart <= i && t - (+rows[iStart].date) > 365*msDay){
+          sumDiv -= (rows[iStart].dividend||0);
+          iStart++;
+        }
+        const price = rows[i].close;
+        const yld = price>0 ? (sumDiv/price) : 0;
+        outDates.push(rows[i].date.toISOString().slice(0,10));
+        outVals.push(yld);
+      }
+      return {labels:outDates, values:outVals};
+    }
+
+    function computePriceAndTRIndex(rows){
+      if(!rows.length) return {labels:[], priceIdx:[], trIdx:[]};
+      const labels = rows.map(r=> r.date.toISOString().slice(0,10));
+      const priceIdx = [1.0];
+      const trIdx = [1.0];
+      for(let i=1;i<rows.length;i++){
+        const p0 = rows[i-1].close, p1 = rows[i].close;
+        const rPrice = p1>0 && p0>0 ? (p1/p0) : 1.0;
+        const rDiv = rows[i].dividend && rows[i].close>0 ? (rows[i].dividend/rows[i].close) : 0;
+        priceIdx.push(priceIdx[priceIdx.length-1]*rPrice);
+        trIdx.push(trIdx[trIdx.length-1]*rPrice*(1+rDiv));
+      }
+      return {labels, priceIdx, trIdx};
+    }
+
+    function updateDividendCharts(){
+      const t = $('#divTicker').value;
+      if(!t){ $('#divMsg').textContent='Load CSVs first.'; return; }
+      const rows = (state.prices[t]||[]).slice();
+      if(!rows.length){ $('#divMsg').textContent='No rows for '+t; return; }
+      rows.sort((a,b)=> a.date - b.date);
+
+      const {labels: yLabels, values: yVals} = computeRolling12mYield(rows);
+      renderYieldChart(yLabels, yVals);
+
+      const {labels: trLabels, priceIdx, trIdx} = computePriceAndTRIndex(rows);
+      renderTRChart(trLabels, priceIdx, trIdx);
+
+      $('#divMsg').textContent = `Computed rolling yield and total-return for ${t}.`;
+    }
+    $('#btnDivCharts').onclick = updateDividendCharts;
+
+    // ---------- Dividend Income Projection (portfolio-level) ----------
+    function alignDatesCommon(tickers){
+      const maps = tickers.map(t=> new Map((state.prices[t]||[]).map(r=> [+r.date, r])));
+      let dates = (state.prices[tickers[0]]||[]).map(r=> +r.date);
+      for(let i=1;i<maps.length;i++){
+        dates = dates.filter(ts=> maps[i].has(ts));
+      }
+      dates.sort((a,b)=>a-b);
+      return dates.map(ts=> new Date(ts));
+    }
+
+    function portfolioBlendedYieldSeries(tickers, weights){
+      // weights already normalized 0..1 corresponding to tickers[]
+      const dates = alignDatesCommon(tickers);
+      if(!dates.length) return {labels:[], yields:[]};
+
+      // Precompute per-ticker trailing 12m cash window
+      const msYear = 365*24*3600*1000;
+      const series = tickers.map(t=> (state.prices[t]||[]).slice().sort((a,b)=> a.date-b.date));
+      const idxMap = tickers.map(()=>0); // sliding window starts
+      const sumDiv = tickers.map(()=>0);
+
+      const yields = [];
+      const labels = [];
+
+      for(const d of dates){
+        // Move sliding windows up to current date d for each ticker
+        for(let k=0;k<tickers.length;k++){
+          const rows = series[k];
+          // Add all rows <= d that weren't considered before
+          // (We don't need to add; sumDiv holds trailing 1y dividends using full window logic below)
+          // Ensure start index drops rows older than 1y
+          while(idxMap[k] < rows.length && +rows[idxMap[k]].date <= +d - msYear){
+            sumDiv[k] -= (rows[idxMap[k]].dividend||0);
+            idxMap[k]++;
+          }
+          // Now add the row exactly on d (exists by construction), and any rows between last step +deltadays?
+          // Safer: recompute sumDiv as sum of dividends in the [d-1y, d] window:
+          // But that would be O(n^2). We'll do incremental: we need to ensure we add today's dividend if any.
+          const row = rows.find(r=> +r.date === +d);
+          if(row){ sumDiv[k] += (row.dividend||0); }
+        }
+
+        // Compute blended yield at date d
+        let yBlend = 0;
+        for(let k=0;k<tickers.length;k++){
+          const rows = series[k];
+          const row = rows.find(r=> +r.date === +d);
+          const price = row?.close || 0;
+          const y = price>0 ? (sumDiv[k]/price) : 0; // trailing 12m dividends / price
+          yBlend += weights[k]*y;
+        }
+        yields.push(yBlend);
+        labels.push(d.toISOString().slice(0,10));
+      }
+      return {labels, yields};
+    }
+
+    function runDividendProjection(){
+      // Active tickers with data + weights normalized over them
+      const tks = state.portfolio.map(p=>p.ticker).filter(t=> state.prices[t]);
+      if(!tks.length){ $('#divMsg').innerHTML = `<span class="danger">Load CSVs and set weights first.</span>`; return; }
+      const rows = state.portfolio.filter(r=> tks.includes(r.ticker));
+      const sumW = rows.reduce((s,r)=>s+r.w,0)||1;
+      const w = tks.map(t=> (rows.find(r=>r.ticker===t)?.w||0)/sumW);
+
+      const {labels, yields} = portfolioBlendedYieldSeries(tks, w);
+      if(!labels.length){ $('#divMsg').innerHTML = `<span class="danger">Not enough overlapping dates across tickers.</span>`; return; }
+
+      const startBal = Math.max(0, +$('#divStart').value||10000);
+      const reinvest = $('#divReinvest').checked;
+
+      // Income without reinvest: annual income = startBal * blended_yield(t)
+      const noReinv = yields.map(y=> startBal * y);
+
+      // Income with reinvest: balance_t grows by y * dt, dt = ∆days/365
+      const reinv = [];
+      if(reinvest){
+        let B = startBal;
+        for(let i=0;i<labels.length;i++){
+          if(i>0){
+            const d0 = new Date(labels[i-1]); const d1 = new Date(labels[i]);
+            const dt = Math.max(1, (+d1 - +d0)/(24*3600*1000)) / 365;
+            B = B * (1 + (yields[i-1]||0)*dt);
+          }
+          reinv.push(B * yields[i]);
+        }
+      }
+
+      renderDivProjChart(labels, noReinv, reinvest? reinv : null);
+
+      // Snapshot using latest blended yield
+      const yNow = yields[yields.length-1] || 0;
+      $('#divSnapshot').textContent = `Current blended yield ≈ ${fmtPct(yNow)} • Expected annual dividends ≈ ${fmtCurrency(startBal*yNow)}`;
+      $('#divMsg').textContent = 'Dividend income projection computed from trailing 12m yield (per ticker) blended by your weights.';
+    }
+
+    $('#btnDivProj').onclick = runDividendProjection;
+
+    // Initial render
+    renderPortfolio(); renderDataSummary(); refreshDivTicker();
+  </script>
+</body>
+</html>
